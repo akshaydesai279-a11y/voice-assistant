@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Voice Assistant — Hinglish & Gujarati</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Baloo+2:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    :root {
+      --bg: #0f0f13;
+      --bg2: #1a1a22;
+      --bg3: #22222e;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.15);
+      --text: #f0eefc;
+      --text2: #9b97b8;
+      --accent: #7c6af7;
+      --accent2: #a593ff;
+      --green: #1db98a;
+      --red: #e24b4a;
+      --user-bubble: #2a2257;
+      --user-text: #c4baff;
+      --ai-bubble: #1e1e28;
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Animated background blobs */
+    .bg-blobs {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+    }
+    .blob {
+      position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.18;
+    }
+    .blob1 { width: 400px; height: 400px; background: #7c6af7; top: -100px; left: -100px; animation: blobMove1 12s ease-in-out infinite; }
+    .blob2 { width: 300px; height: 300px; background: #1db98a; bottom: -80px; right: -60px; animation: blobMove2 15s ease-in-out infinite; }
+    .blob3 { width: 250px; height: 250px; background: #e24b4a; top: 40%; left: 60%; animation: blobMove3 10s ease-in-out infinite; }
+
+    @keyframes blobMove1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(60px,40px)} }
+    @keyframes blobMove2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-50px,-30px)} }
+    @keyframes blobMove3 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(30px,-50px)} }
+
+    .app {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 560px;
+      padding: 24px 16px 32px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+
+    /* Header */
+    .header { text-align: center; }
+    .header-icon {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, #7c6af7, #1db98a);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 12px;
+      font-size: 26px;
+      box-shadow: 0 0 30px rgba(124,106,247,0.4);
+    }
+    .header h1 {
+      font-family: 'Baloo 2', sans-serif;
+      font-size: 24px; font-weight: 700;
+      background: linear-gradient(90deg, #a593ff, #1db98a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header p { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+    /* API Key section */
+    .api-section {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .api-label {
+      font-size: 12px; font-weight: 700; color: var(--text2);
+      text-transform: uppercase; letter-spacing: 0.05em;
+      margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+    }
+    .api-row { display: flex; gap: 8px; }
+    .api-input {
+      flex: 1;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Nunito', monospace;
+      font-size: 13px;
+      padding: 8px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .api-input:focus { border-color: var(--accent); }
+    .api-input::placeholder { color: var(--text2); }
+    .save-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 16px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 13px; font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .save-btn:hover { opacity: 0.85; }
+    .save-btn:active { transform: scale(0.97); }
+    .api-hint { font-size: 11px; color: var(--text2); margin-top: 6px; }
+    .api-hint a { color: var(--accent2); }
+    .api-saved { font-size: 12px; color: var(--green); margin-top: 6px; display: none; }
+
+    /* Language chips */
+    .lang-row {
+      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+    }
+    .lang-chip {
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--border2);
+      background: var(--bg2);
+      color: var(--text2);
+      font-size: 12px; font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.02em;
+    }
+    .lang-chip:hover { border-color: var(--accent); color: var(--accent2); }
+    .lang-chip.active {
+      background: rgba(124,106,247,0.2);
+      border-color: var(--accent);
+      color: var(--accent2);
+    }
+
+    /* Orb */
+    .orb-section { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .orb-wrap {
+      position: relative;
+      width: 110px; height: 110px;
+      cursor: pointer;
+    }
+    .orb-ring {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      transition: border-color 0.3s;
+    }
+    .orb-ring.active { border-color: rgba(124,106,247,0.4); animation: ringPulse 1.5s ease-in-out infinite; }
+    .orb-ring.listening { border-color: rgba(226,75,74,0.4); animation: ringPulse 0.8s ease-in-out infinite; }
+    .orb-ring.speaking { border-color: rgba(29,185,138,0.4); animation: ringPulse 1s ease-in-out infinite; }
+
+    @keyframes ringPulse {
+      0%,100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.12); opacity: 0.4; }
+    }
+
+    .orb {
+      position: absolute; inset: 8px;
+      border-radius: 50%;
+      background: var(--bg2);
+      border: 1.5px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px; color: var(--text2);
+      transition: all 0.3s;
+    }
+    .orb:hover { border-color: var(--accent); color: var(--accent2); transform: scale(1.05); }
+    .orb.listening { border-color: var(--red); color: var(--red); background: rgba(226,75,74,0.1); }
+    .orb.speaking { border-color: var(--green); color: var(--green); background: rgba(29,185,138,0.1); }
+
+    .orb-waves {
+      position: absolute; inset: -8px;
+      border-radius: 50%; pointer-events: none;
+    }
+    .wave {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(124,106,247,0.3);
+      opacity: 0; display: none;
+    }
+    .orb-wrap.listening .wave { display: block; border-color: rgba(226,75,74,0.3); }
+    .orb-wrap.speaking .wave { display: block; border-color: rgba(29,185,138,0.3); }
+    .wave:nth-child(1) { animation: waveOut 1.5s ease-out infinite 0s; }
+    .wave:nth-child(2) { animation: waveOut 1.5s ease-out infinite 0.4s; }
+    .wave:nth-child(3) { animation: waveOut 1.5s ease-out infinite 0.8s; }
+
+    @keyframes waveOut {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+
+    .status-text {
+      font-size: 13px; color: var(--text2);
+      text-align: center; min-height: 20px;
+      transition: color 0.2s;
+    }
+    .status-text.red { color: var(--red); }
+    .status-text.green { color: var(--green); }
+    .status-text.purple { color: var(--accent2); }
+
+    /* Messages */
+    .messages {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      min-height: 220px;
+      max-height: 340px;
+      overflow-y: auto;
+      display: flex; flex-direction: column; gap: 12px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border2) transparent;
+    }
+
+    .empty-state {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 10px; text-align: center;
+      color: var(--text2); font-size: 13px; opacity: 0.7;
+    }
+    .empty-state i { font-size: 36px; opacity: 0.4; }
+
+    .bubble { display: flex; gap: 8px; align-items: flex-start; animation: fadeUp 0.3s ease; }
+    .bubble.user { flex-direction: row-reverse; }
+
+    @keyframes fadeUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; flex-shrink: 0;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+    }
+    .bubble.user .avatar { background: rgba(124,106,247,0.2); border-color: rgba(124,106,247,0.4); color: var(--accent2); }
+    .bubble.assistant .avatar { background: rgba(29,185,138,0.15); border-color: rgba(29,185,138,0.3); color: var(--green); }
+
+    .msg-text {
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 14px; line-height: 1.6;
+      max-width: 78%;
+    }
+    .bubble.user .msg-text { background: var(--user-bubble); color: var(--user-text); }
+    .bubble.assistant .msg-text { background: var(--ai-bubble); color: var(--text); border: 1px solid var(--border); }
+
+    .typing-dots span {
+      display: inline-block; width: 7px; height: 7px;
+      border-radius: 50%; background: var(--text2);
+      margin: 0 2px;
+      animation: dotBlink 1.2s infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dotBlink { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+
+    /* Text input */
+    .input-row { display: flex; gap: 8px; }
+    .text-input {
+      flex: 1;
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 14px;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .text-input:focus { border-color: var(--accent); }
+    .text-input::placeholder { color: var(--text2); }
+    .send-btn {
+      background: var(--accent);
+      border: none; border-radius: var(--radius-sm);
+      color: white;
+      padding: 10px 16px; font-size: 18px;
+      cursor: pointer; transition: opacity 0.2s, transform 0.1s;
+      display: flex; align-items: center;
+    }
+    .send-btn:hover { opacity: 0.85; }
+    .send-btn:active { transform: scale(0.96); }
+    .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .footer {
+      text-align: center;
+      font-size: 11px; color: var(--text2);
+      opacity: 0.5;
+    }
+
+    @media (max-width: 480px) {
+      .app { padding: 16px 12px 24px; gap: 16px; }
+      .header h1 { font-size: 20px; }
+      .messages { max-height: 260px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-blobs">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+</div>
+
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">🎙️</div>
+    <h1>AI Voice Assistant</h1>
+    <p>Hinglish • ગુજરાતી • English — aap ki marzi!</p>
+  </div>
+
+  <!-- API Key -->
+  <div class="api-section">
+    <div class="api-label"><i class="ti ti-key" style="font-size:14px"></i> Anthropic API Key</div>
+    <div class="api-row">
+      <input class="api-input" type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." />
+      <button class="save-btn" onclick="saveKey()">Save</button>
+    </div>
+    <div class="api-hint">
+      Free key milegi: <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>
+    </div>
+    <div class="api-saved" id="apiSaved">✓ API key saved! Ab baat karo.</div>
+  </div>
+
+  <!-- Language Selection -->
+  <div class="lang-row">
+    <div class="lang-chip active" onclick="setLang(this,'hi-IN')">🇮🇳 Hindi / Hinglish</div>
+    <div class="lang-chip" onclick="setLang(this,'gu-IN')">ગુ Gujarati</div>
+    <div class="lang-chip" onclick="setLang(this,'en-IN')">🇬🇧 English</div>
+  </div>
+
+  <!-- Mic Orb -->
+  <div class="orb-section">
+    <div class="orb-wrap" id="orbWrap" onclick="toggleListen()">
+      <div class="orb-waves">
+        <div class="wave"></div>
+        <div class="wave"></div>
+        <div class="wave"></div>
+      </div>
+      <div class="orb-ring" id="orbRing"></div>
+      <div class="orb" id="orb">
+        <i class="ti ti-microphone" id="orbIcon"></i>
+      </div>
+    </div>
+    <div class="status-text" id="status">API key save karo, phir mic dabao!</div>
+  </div>
+
+  <!-- Messages -->
+  <div class="messages" id="messages">
+    <div class="empty-state" id="emptyState">
+      <i class="ti ti-wand"></i>
+      <span>Kuch bhi pucho — main yahan hoon!</span>
+      <span style="font-size:11px; opacity:0.6">Mic dabao ya neeche type karo</span>
+    </div>
+  </div>
+
+  <!-- Text Input -->
+  <div class="input-row">
+    <input class="text-input" id="textInput" placeholder="Type karo ya bolke pucho..." onkeydown="if(event.key==='Enter')sendText()" />
+    <button class="send-btn" id="sendBtn" onclick="sendText()">
+      <i class="ti ti-send" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div class="footer">Powered by Claude AI &amp; Web Speech API</div>
+</div>
+
+<script>
+  let apiKey = '';
+  let currentLang = 'hi-IN';
+  let recognition = null;
+  let isListening = false;
+  let isSpeaking = false;
+  let history = [];
+
+  const SYSTEM = `You are a friendly, helpful AI voice assistant. The user may speak in Hindi, Hinglish (Hindi+English mix), Gujarati, or English.
+- Reply in the SAME language/style as the user. If they write Hinglish, reply Hinglish. Gujarati mein bolein toh Gujarati mein jawab do.
+- Keep replies SHORT — 2-4 sentences max, since this will be spoken aloud.
+- Be warm, natural, like a knowledgeable friend.
+- No markdown, no bullet points — plain conversational text only.
+- For Gujarati: use Gujarati script in your reply.`;
+
+  function saveKey() {
+    const val = document.getElementById('apiKeyInput').value.trim();
+    if (!val.startsWith('sk-')) { alert('Sahi API key dalo! "sk-ant-..." se shuru hoti hai.'); return; }
+    apiKey = val;
+    document.getElementById('apiSaved').style.display = 'block';
+    setStatus('Ready! Mic dabao ya type karo 🎤', 'green');
+  }
+
+  function setLang(el, lang) {
+    document.querySelectorAll('.lang-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    currentLang = lang;
+  }
+
+  function setStatus(msg, cls) {
+    const s = document.getElementById('status');
+    s.textContent = msg;
+    s.className = 'status-text' + (cls ? ' ' + cls : '');
+  }
+
+  function setOrb(state) {
+    const orb = document.getElementById('orb');
+    const ring = document.getElementById('orbRing');
+    const icon = document.getElementById('orbIcon');
+    const wrap = document.getElementById('orbWrap');
+
+    orb.className = 'orb' + (state ? ' ' + state : '');
+    ring.className = 'orb-ring' + (state ? ' ' + state : '');
+    wrap.className = 'orb-wrap' + (state ? ' ' + state : '');
+
+    if (state === 'listening') icon.className = 'ti ti-microphone';
+    else if (state === 'speaking') icon.className = 'ti ti-volume';
+    else icon.className = 'ti ti-microphone';
+  }
+
+  function addMsg(role, text, typing) {
+    const empty = document.getElementById('emptyState');
+    if (empty) empty.remove();
+
+    const msgs = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'bubble ' + role;
+    if (typing) div.id = 'typing-bubble';
+
+    const av = document.createElement('div');
+    av.className = 'avatar';
+    av.innerHTML = role === 'user'
+      ? '<i class="ti ti-user" style="font-size:15px"></i>'
+      : '<i class="ti ti-robot" style="font-size:15px"></i>';
+
+    const txt = document.createElement('div');
+    txt.className = 'msg-text';
+    if (typing) {
+      txt.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+    } else {
+      txt.textContent = text;
+    }
+
+    div.appendChild(av); div.appendChild(txt);
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typing-bubble');
+    if (t) t.remove();
+  }
+
+  async function askClaude(userText) {
+    if (!apiKey) { alert('Pehle API key save karo!'); return; }
+
+    history.push({ role: 'user', content: userText });
+    addMsg('assistant', '', true);
+    setStatus('Soch raha hoon...', 'purple');
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: SYSTEM,
+          messages: history
+        })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        removeTyping();
+        const errMsg = 'Error: ' + (data.error.message || 'Kuch gadbad ho gayi!');
+        addMsg('assistant', errMsg);
+        setStatus('Error aaya!', 'red');
+        return;
+      }
+
+      const reply = data.content?.map(b => b.text || '').join('') || 'Kuch samajh nahi aaya!';
+      removeTyping();
+      history.push({ role: 'assistant', content: reply });
+      addMsg('assistant', reply);
+      speak(reply);
+
+    } catch (e) {
+      removeTyping();
+      addMsg('assistant', 'Network error! Internet check karo.');
+      setStatus('Connection error', 'red');
+    }
+  }
+
+  function speak(text) {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.lang = currentLang;
+    utt.rate = 0.95; utt.pitch = 1.05;
+
+    const voices = window.speechSynthesis.getVoices();
+    const match = voices.find(v => v.lang === currentLang) ||
+                   voices.find(v => v.lang.startsWith(currentLang.split('-')[0]));
+    if (match) utt.voice = match;
+
+    setOrb('speaking'); isSpeaking = true;
+    setStatus('Bol raha hoon...', 'green');
+
+    utt.onend = utt.onerror = () => {
+      isSpeaking = false; setOrb(''); setStatus('Ready! Mic dabao ya type karo 🎤');
+    };
+    window.speechSynthesis.speak(utt);
+  }
+
+  function toggleListen() {
+    if (!apiKey) { alert('Pehle API key save karo!'); return; }
+    if (isSpeaking) { window.speechSynthesis.cancel(); isSpeaking = false; setOrb(''); setStatus('Ready!'); return; }
+    if (isListening) { stopListen(); return; }
+    startListen();
+  }
+
+  function startListen() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { setStatus('Is browser mein voice support nahi. Chrome use karo!', 'red'); return; }
+
+    recognition = new SR();
+    recognition.lang = currentLang;
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    recognition.onstart = () => { isListening = true; setOrb('listening'); setStatus('Sun raha hoon... bolo!', 'red'); };
+
+    recognition.onresult = (e) => {
+      const t = Array.from(e.results).map(r => r[0].transcript).join('');
+      setStatus('Suna: "' + t + '"');
+      if (e.results[e.results.length - 1].isFinal) {
+        stopListen(); addMsg('user', t); setStatus('Soch raha hoon...', 'purple'); askClaude(t);
+      }
+    };
+
+    recognition.onerror = (e) => {
+      stopListen();
+      setStatus(e.error === 'not-allowed' ? 'Mic permission do!' : 'Error: ' + e.error, 'red');
+    };
+
+    recognition.onend = () => { if (isListening) stopListen(); };
+    recognition.start();
+  }
+
+  function stopListen() {
+    isListening = false;
+    if (recognition) { try { recognition.stop(); } catch(e){} recognition = null; }
+    setOrb(''); setStatus('Ready! Mic dabao ya type karo 🎤');
+  }
+
+  function sendText() {
+    const inp = document.getElementById('textInput');
+    const t = inp.value.trim();
+    if (!t) return;
+    if (!apiKey) { alert('Pehle API key save karo!'); return; }
+    inp.value = '';
+    addMsg('user', t);
+    askClaude(t);
+  }
+
+  window.speechSynthesis.onvoiceschanged = () => {};
+</script>
+</body>
+</html>
